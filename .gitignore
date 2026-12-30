@@ -1,0 +1,4 @@
+/build/
+/Claude Talk.exe
+*.ini
+__pycache__/

@@ -1,0 +1,4 @@
+happy|Hello! This is my face.
+wondering|Can you see me?
+thinking|Let me think about that.
+calm|Write your own lines in a text file, and I will speak them.
