@@ -10,11 +10,21 @@ A face of green light for Windows. Its mouth moves with Claude's voice while you
 
 ## Start in three steps
 
-1. Download `release/Claude Talk.exe` and put it in a folder of its own.
-2. Double-click it. Windows may warn you, because the program is not signed. If you would rather not trust a finished program, build it yourself (see below).
+1. Download `release/Claude Talk Setup.exe` and double-click it. Windows may warn you, because it is not signed. If you would rather not trust a finished program, build it yourself (see below).
+2. Press **Install**, then **Start Claude Talk**.
 3. Start a voice talk in the Claude desktop app. When Claude speaks, the mouth moves.
 
+The installer needs no administrator and downloads nothing. It installs only for you, into `%LOCALAPPDATA%\Programs\Claude Talk`: the program, the help, the license, the film script with an example, and the subtitle helper. It makes two entries in the Start menu, **Claude Talk** and **Claude Talk Help**. Starting together with Windows is a choice that is off. To remove it: Windows Settings, Apps. That takes away what was installed and the settings; files of your own stay.
+
 If you have a second, really small screen (up to about 1024 x 800), the face fills it. Otherwise it opens as a small window at the top right of your main screen. Press **M** to move it.
+
+Without installing: `release/Claude Talk.exe` runs from any folder. Put `help.html` and `face.png` beside it, and the help works too.
+
+## Where the instructions are
+
+- After installing: **Claude Talk Help** in the Start menu.
+- In the face: right-click it and choose **Help**, or press **F1**. **About** in the same menu shows whose idea it is and the license.
+- Here: [help.html](help.html). GitHub shows only its source text, so download it together with `face.png` and open it in a browser. The most important things are also on this page.
 
 ## What you need
 
@@ -40,6 +50,7 @@ Click on the face first, or right-click it or the green icon next to the clock f
 | Right / Left arrow | mouth later / earlier, for speakers or headphones that lag |
 | E | next expression: calm, happy, wondering, thinking |
 | W | subtitles on / off |
+| F1 | help |
 | Space | be quiet now |
 | S | other programs may speak through the face: on / off |
 | Esc | close |
@@ -110,6 +121,8 @@ Nothing is heard in the room. With `subtitles` the picture must be at least one 
 
 Install Visual Studio with "Desktop development with C++", then double-click `build.bat`. There are no other libraries to fetch.
 
+- `build_setup.bat`: builds the program and the installer, and puts both into `release\`. The source of the installer is in `setup\`, the version number in `version.h`.
+- `"Claude Talk Setup.exe" --quiet --test "C:\some\empty folder"`: installs into that folder only, without touching Windows. `--uninstall` with the same words removes it again.
 - `build_new.bat`, then `swap.bat`: replaces a face that is open. The words on it stay.
 - `build.bat test`: makes `build\talk_test.exe` for the checks. Silent ones are `--flow`, `--timing` and `--melody`. `--play` and `--selftest ... aloud` are heard in the room.
 - `tools\`: how the mouth was taught. Needs Python with numpy and scipy.

@@ -1,0 +1,11 @@
+// Claude Talk. Idea and design: mikeoverbay. Copyright (c) 2026 mikeoverbay. MIT license, see LICENSE.
+// Everything the installer carries. The numbers are those in FILES in setup.cpp.
+#define SETUP
+#include "properties.rc"
+101 RCDATA "Claude Talk.exe"
+102 RCDATA "help.html"
+103 RCDATA "face.png"
+104 RCDATA "LICENSE"
+105 RCDATA "call_words.py"
+106 RCDATA "make_video.bat"
+107 RCDATA "film_example.txt"

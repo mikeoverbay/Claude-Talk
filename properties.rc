@@ -1,0 +1,25 @@
+// Claude Talk. Idea and design: mikeoverbay. Copyright (c) 2026 mikeoverbay. MIT license, see LICENSE.
+// The icon and the file properties, for both programs. SETUP is set for the installer.
+#include <winver.h>
+#include "version.h"
+#ifdef SETUP
+#define WHAT "Claude Talk Setup"
+#else
+#define WHAT "Claude Talk"
+#endif
+1 ICON "face.ico"
+1 VERSIONINFO FILEVERSION TALK_NUMBERS PRODUCTVERSION TALK_NUMBERS FILEOS VOS_NT_WINDOWS32 FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN
+        VALUE "CompanyName", TALK_AUTHOR
+        VALUE "FileDescription", WHAT
+        VALUE "FileVersion", TALK_VERSION
+        VALUE "InternalName", WHAT
+        VALUE "OriginalFilename", WHAT ".exe"
+        VALUE "LegalCopyright", TALK_COPYRIGHT
+        VALUE "ProductName", "Claude Talk"
+        VALUE "ProductVersion", TALK_VERSION
+        VALUE "Comments", TALK_IDEA ". MIT license."
+    END END
+    BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x409, 1200 END
+END

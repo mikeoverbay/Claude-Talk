@@ -22,6 +22,7 @@ using std::min; using std::max;
 #include "film.h"
 #include "caption.h"
 #include "test.h"
+#include "version.h"
 #pragma comment(lib, "user32")
 #pragma comment(lib, "gdi32")
 #pragma comment(lib, "gdiplus")
@@ -70,6 +71,11 @@ struct App {
         leaving = false; SECURITY_ATTRIBUTES sa{ sizeof sa, nullptr, TRUE }; HANDLE in, out; if (!CreatePipe(&in, &out, &sa, 1 << 20)) return; SetHandleInformation(out, HANDLE_FLAG_INHERIT, 0); STARTUPINFOW si{ sizeof si }; si.dwFlags = STARTF_USESTDHANDLES; si.hStdInput = in; PROCESS_INFORMATION pi; std::wstring c = L"\"" + exe + L"\" --carry on";
         if (CreateProcessW(exe.c_str(), c.data(), nullptr, nullptr, TRUE, 0, nullptr, exe.substr(0, exe.find_last_of(L'\\')).c_str(), &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); std::string all; for (auto& [who, t] : caption.remembered()) { unsigned n = (unsigned)t.size(); all += (char)who; all.append((const char*)&n, 4); all += t; } DWORD k; WriteFile(out, all.data(), (DWORD)all.size(), &k, nullptr); DestroyWindow(w); } else CloseHandle(out); CloseHandle(in);
     }
+    void help() { // help.html lies beside the program, in the source folder one step up
+        std::wstring at = exe.substr(0, exe.find_last_of(L'\\') + 1), page = at + L"help.html"; if (GetFileAttributesW(page.c_str()) == INVALID_FILE_ATTRIBUTES) page = at + L"..\\help.html"; if (GetFileAttributesW(page.c_str()) == INVALID_FILE_ATTRIBUTES) { tell("help.html is missing"); if (trial) { printf("no help\n"); fflush(stdout); } return; }
+        if (trial) { printf("help: %s\n", narrow(page).c_str()); fflush(stdout); return; } std::thread([page] { CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); ShellExecuteW(nullptr, L"open", page.c_str(), nullptr, nullptr, SW_SHOWNORMAL); CoUninitialize(); }).detach();
+    }
+    void about() { SetTimer(w, 1, 16, nullptr); MessageBoxW(w, L"Claude Talk " TALK_VERSION "\n\n" TALK_IDEA "\n" TALK_COPYRIGHT "\n" TALK_HOME "\n\nMIT license: you may use it, change it and pass it on, as long as this name stays with it.\nThe whole text is in the help, on the page About.\n\nNot made by Anthropic.", L"About Claude Talk", MB_OK | MB_TOPMOST); KillTimer(w, 1); }
     void draw() {
         if (leaving && speaker.idle()) { handOver(); return; }
         double now = seconds(); float dt = (float)std::clamp(now - last, 0., .1); last = now; Timed m; bool fresh = sound.track.get(now - late * .001, m); if (!fresh) m = {}; if (m.level > .03f) callAt = now; std::string name; if (speaker.now(m, &name)) callAt = -9; if (m.level > .03f) spoke = now; life.step(dt, m.mouth, m.level, this->now());
@@ -78,13 +84,13 @@ struct App {
     void menu() {
         HMENU h = CreatePopupMenu(), s = CreatePopupMenu(); auto v = screens(); RECT r; GetWindowRect(w, &r); for (size_t i = 0; i < v.size(); i++) { auto& q = v[i].r; AppendMenuW(s, MF_STRING | (filled && EqualRect(&q, &r) ? MF_CHECKED : 0), 100 + i, (L"Screen " + std::to_wstring(i + 1) + L"  (" + std::to_wstring(q.right - q.left) + L" x " + std::to_wstring(q.bottom - q.top) + L")").c_str()); } AppendMenuW(s, MF_STRING | (filled ? 0 : MF_CHECKED), 90, L"Small window");
         AppendMenuW(h, MF_POPUP, (UINT_PTR)s, L"Where\tM = next"); AppendMenuW(h, MF_STRING | (sound.want == CLAUDE ? MF_CHECKED : 0), 1, L"Hear only the Claude app\tL"); AppendMenuW(h, MF_STRING | (sound.want == ALL ? MF_CHECKED : 0), 2, L"Hear everything the PC plays\tL"); AppendMenuW(h, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(h, MF_STRING, 3, L"Mouth later\tRight arrow"); AppendMenuW(h, MF_STRING, 4, L"Mouth earlier\tLeft arrow"); AppendMenuW(h, MF_STRING | MF_GRAYED, 0, (L"now " + std::to_wstring(late) + L" ms").c_str()); AppendMenuW(h, MF_SEPARATOR, 0, nullptr); AppendMenuW(h, MF_STRING, 8, L"Next expression\tE"); AppendMenuW(h, MF_STRING, 5, L"Be quiet now\tSpace"); AppendMenuW(h, MF_STRING | (speaker.allowed ? MF_CHECKED : 0), 6, L"Claude sessions may speak aloud\tS"); AppendMenuW(h, MF_STRING | (caption.on ? MF_CHECKED : 0), 10, L"Subtitles beside the face\tW"); AppendMenuW(h, MF_STRING | (atLogin(0) ? MF_CHECKED : 0), 7, L"Start together with Windows"); AppendMenuW(h, MF_SEPARATOR, 0, nullptr); AppendMenuW(h, MF_STRING, 9, L"Close\tEsc");
+        AppendMenuW(h, MF_STRING, 3, L"Mouth later\tRight arrow"); AppendMenuW(h, MF_STRING, 4, L"Mouth earlier\tLeft arrow"); AppendMenuW(h, MF_STRING | MF_GRAYED, 0, (L"now " + std::to_wstring(late) + L" ms").c_str()); AppendMenuW(h, MF_SEPARATOR, 0, nullptr); AppendMenuW(h, MF_STRING, 8, L"Next expression\tE"); AppendMenuW(h, MF_STRING, 5, L"Be quiet now\tSpace"); AppendMenuW(h, MF_STRING | (speaker.allowed ? MF_CHECKED : 0), 6, L"Claude sessions may speak aloud\tS"); AppendMenuW(h, MF_STRING | (caption.on ? MF_CHECKED : 0), 10, L"Subtitles beside the face\tW"); AppendMenuW(h, MF_STRING | (atLogin(0) ? MF_CHECKED : 0), 7, L"Start together with Windows"); AppendMenuW(h, MF_SEPARATOR, 0, nullptr); AppendMenuW(h, MF_STRING, 11, L"Help\tF1"); AppendMenuW(h, MF_STRING, 12, L"About"); AppendMenuW(h, MF_SEPARATOR, 0, nullptr); AppendMenuW(h, MF_STRING, 9, L"Close\tEsc");
         POINT p; GetCursorPos(&p); SetForegroundWindow(w); SetTimer(w, 1, 16, nullptr); int k = TrackPopupMenu(h, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, w, nullptr); KillTimer(w, 1); DestroyMenu(h);
-        if (k == 1) listenTo(CLAUDE); if (k == 2) listenTo(ALL); if (k == 3) shift(20); if (k == 4) shift(-20); if (k == 8) nextMood(); if (k == 5) { speaker.quiet(); caption.hush(); } if (k == 6) maySpeak(!speaker.allowed); if (k == 7) atLogin(1); if (k == 10) showWords(!caption.on); if (k == 9) DestroyWindow(w); if (k == 90) choose(L"window"); if (k >= 100 && k - 100 < (int)v.size()) choose(v[k - 100].key);
+        if (k == 1) listenTo(CLAUDE); if (k == 2) listenTo(ALL); if (k == 3) shift(20); if (k == 4) shift(-20); if (k == 8) nextMood(); if (k == 5) { speaker.quiet(); caption.hush(); } if (k == 6) maySpeak(!speaker.allowed); if (k == 7) atLogin(1); if (k == 10) showWords(!caption.on); if (k == 11) help(); if (k == 12) about(); if (k == 9) DestroyWindow(w); if (k == 90) choose(L"window"); if (k >= 100 && k - 100 < (int)v.size()) choose(v[k - 100].key);
     }
     LRESULT on(UINT m, WPARAM a, LPARAM b) {
         switch (m) {
-        case WM_KEYDOWN: if (a == VK_ESCAPE) DestroyWindow(w); else if (a == 'M') nextScreen(); else if (a == 'E') nextMood(); else if (a == VK_SPACE) { speaker.quiet(); caption.hush(); } else if (a == 'W') showWords(!caption.on); else if (a == 'S') maySpeak(!speaker.allowed); else if (a == 'L') listenTo(sound.want == ALL ? CLAUDE : ALL); else if (a == VK_RIGHT) shift(20); else if (a == VK_LEFT) shift(-20); return 0;
+        case WM_KEYDOWN: if (a == VK_ESCAPE) DestroyWindow(w); else if (a == VK_F1) help(); else if (a == 'M') nextScreen(); else if (a == 'E') nextMood(); else if (a == VK_SPACE) { speaker.quiet(); caption.hush(); } else if (a == 'W') showWords(!caption.on); else if (a == 'S') maySpeak(!speaker.allowed); else if (a == 'L') listenTo(sound.want == ALL ? CLAUDE : ALL); else if (a == VK_RIGHT) shift(20); else if (a == VK_LEFT) shift(-20); return 0;
         case WM_RBUTTONUP: case WM_CONTEXTMENU: menu(); return 0;
         case TRAY: if (LOWORD(b) == WM_RBUTTONUP || LOWORD(b) == WM_LBUTTONUP) menu(); return 0;
         case SHOWN: place(true); return 0;

@@ -9,4 +9,5 @@ call "%VS%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
 if not exist build mkdir build
 set "OUT=build\Claude Talk new.exe" & set "KIND=WINDOWS" & set "OBJ=build\talk.obj"
 if "%~1"=="test" set "OUT=build\talk_test.exe" & set "KIND=CONSOLE" & set "OBJ=build\talk_test.obj"
-cl /nologo /std:c++20 /O2 /EHsc /W4 /MT /utf-8 main.cpp /Fo"%OBJ%" /Fe"%OUT%" /link /MANIFEST:EMBED /SUBSYSTEM:%KIND% /ENTRY:mainCRTStartup
+rc /nologo /fo "%OBJ:.obj=.res%" properties.rc || exit /b 1
+cl /nologo /std:c++20 /O2 /EHsc /W4 /MT /utf-8 main.cpp /Fo"%OBJ%" /Fe"%OUT%" /link "%OBJ:.obj=.res%" /MANIFEST:EMBED /SUBSYSTEM:%KIND% /ENTRY:mainCRTStartup
