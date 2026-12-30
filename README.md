@@ -2,9 +2,18 @@
 
 **Idea and design: mikeoverbay.** Copyright (c) 2026 mikeoverbay. If you use it or build on it, keep this name and the [LICENSE](LICENSE) with it.
 
-A face of green light for Windows. Its mouth moves with Claude's voice while you talk with the Claude desktop app, and it can show both sides of the talk as subtitles.
+A green head with blue eyes for Windows. Its mouth moves with Claude's voice while you talk with the Claude desktop app, and it can show both sides of the talk as subtitles.
 
 ![The green face with subtitles beside it](face.png)
+
+## What is new in 1.1
+
+- The face is now a **3D head** that turns, with real depth in lips, lids, nose and ears.
+- It wears a **skin**: dark green glass with glowing lines, or brushed metal, or the lines alone. Press **K** to change it.
+- The eyes are **blue**.
+- The flat face of version 1.0 is still there: press **D**.
+
+![Green glass, metal, lines only, and the flat face](looks.png)
 
 **This is a private hobby project. It is not made, checked or supported by Anthropic.** Claude is a trademark of Anthropic.
 
@@ -31,7 +40,7 @@ Without installing: `release/Claude Talk.exe` runs from any folder. Put `help.ht
 | | |
 |---|---|
 | Windows | 11, or a recent 10. Microsoft names Windows 10 build 20348 for hearing one program only. Where Windows cannot do that, the face hears everything the PC plays. |
-| Graphics | Anything with OpenGL 3.3, so nearly every PC of the last ten years. It needs little: about 5 % of one processor core and 16 MB of graphics memory on the PC it was made on. |
+| Graphics | Anything with OpenGL 3.3, so nearly every PC of the last ten years. It needs little: about 10 % of one processor core and 31 MB of graphics memory (the flat face: 4 % and 12 MB) on the PC it was made on. |
 | Claude desktop app with voice | For the live mouth. In a web browser it works too: press **L**, then the face hears everything. |
 | Python 3 | Only for the subtitles of a call. |
 | [ffmpeg](https://ffmpeg.org) | Only for making films. |
@@ -48,6 +57,8 @@ Click on the face first, or right-click it or the green icon next to the clock f
 | M | next screen, and after the last one the small window |
 | L | hear only the Claude app / hear everything the PC plays |
 | Right / Left arrow | mouth later / earlier, for speakers or headphones that lag |
+| K | next skin of the 3D head: green glass, lines only, metal |
+| D | 3D head / flat face |
 | E | next expression: calm, happy, wondering, thinking |
 | W | subtitles on / off |
 | F1 | help |
@@ -101,7 +112,9 @@ Drag it onto `make_video.bat`, or for more choices:
 make_video.bat script.txt film.mp4 1280x720 mark subtitles
 ```
 
-Nothing is heard in the room. With `subtitles` the picture must be at least one and a half times as wide as high.
+Nothing is heard in the room. For another look, start the program itself: `"Claude Talk.exe" --film script.txt film.mp4 1280x720 mark subtitles --metal` (or `--glass`, `--lines`, `--flat`).
+
+With `subtitles` the picture must be at least one and a half times as wide as high.
 
 ## Privacy
 
@@ -124,7 +137,8 @@ Install Visual Studio with "Desktop development with C++", then double-click `bu
 - `build_setup.bat`: builds the program and the installer, and puts both into `release\`. The source of the installer is in `setup\`, the version number in `version.h`.
 - `"Claude Talk Setup.exe" --quiet --test "C:\some\empty folder"`: installs into that folder only, without touching Windows. `--uninstall` with the same words removes it again.
 - `build_new.bat`, then `swap.bat`: replaces a face that is open. The words on it stay.
-- `build.bat test`: makes `build\talk_test.exe` for the checks. Silent ones are `--flow`, `--timing` and `--melody`. `--play` and `--selftest ... aloud` are heard in the room.
+- `build.bat test`: makes `build\talk_test.exe` for the checks. Silent ones are `--flow`, `--timing` and `--melody`. `--check` tries whether the graphics card can draw every look; what it cannot draw is left out by itself, down to the flat face. `--play` and `--selftest ... aloud` are heard in the room.
+- `tools\head_shape.py`, `make_head.py`, `paint_skins.py`: how the head and its skins are made, from formulas alone. They need numpy, scipy and Pillow. `python tools\make_head.py`, then `python tools\paint_skins.py 1024`, then build.
 - `tools\`: how the mouth was taught. Needs Python with numpy and scipy.
 
 ## What is not our own
@@ -132,7 +146,7 @@ Install Visual Studio with "Desktop development with C++", then double-click `bu
 - **Microsoft Windows**: the program uses parts that every Windows has, such as OpenGL, GDI+, the sound system, the speech voices and the fonts Bahnschrift or Segoe UI. None of them is included here.
 - **Microsoft C++ runtime**: built into the finished `Claude Talk.exe` under the terms of Visual Studio.
 - **How the mouth was taught**: `lips_net.h` holds the numbers of a very small network. It learned them on one PC from sentences spoken by the Windows voices David, Zira and Mark, and from the mouth positions that Windows reports for them. Only these computer voices were used, never Claude's voice, and no sound is included.
-- **ffmpeg, Python, numpy, scipy**: separate programs with licenses of their own, not included.
+- **ffmpeg, Python, numpy, scipy, Pillow**: separate programs with licenses of their own, not included.
 
 The code was written with Claude Code.
 

@@ -56,7 +56,7 @@ a{color:var(--green)}
 <section id="start">
 <h1>Start</h1>
 <img src="face.png" alt="The green face, with your words in amber at the top right and Claude's words in green below them">
-<p class="lead">Claude Talk is a face of green light. Its mouth moves with Claude's voice while you talk with the Claude desktop app.</p>
+<p class="lead">Claude Talk is a green head with blue eyes. Its mouth moves with Claude's voice while you talk with the Claude desktop app.</p>
 <ol class="steps">
 <li>Open <b>Claude Talk</b> from the Start menu.</li>
 <li>Start a voice talk in the Claude desktop app.</li>
@@ -65,6 +65,8 @@ a{color:var(--green)}
 <h2>Where the face appears</h2>
 <p>If you have a second, really small screen (up to about 1024 x 800), the face fills it. Otherwise it opens as a small window at the top right of your main screen.</p>
 <p>Press <kbd>M</kbd> to send it to the next screen. The small window can be dragged with the mouse, and the wheel makes it bigger or smaller.</p>
+<h2>How the face looks</h2>
+<p>Press <kbd>K</kbd> to change the skin of the head: green glass, only lines, or metal. <kbd>D</kbd> switches between the 3D head and the flat face. The choice is kept.</p>
 <h2>The menu</h2>
 <p>Right-click the face, or click the small green face next to the clock. Everything can be switched there, also whether it starts together with Windows.</p>
 </section>
@@ -75,6 +77,8 @@ a{color:var(--green)}
 <tr><td><kbd>M</kbd></td><td>Next screen, and after the last one the small window</td></tr>
 <tr><td><kbd>L</kbd></td><td>Hear only the Claude app, or everything the PC plays</td></tr>
 <tr><td><kbd>&rarr;</kbd> <kbd>&larr;</kbd></td><td>Mouth later or earlier, for speakers or headphones that lag</td></tr>
+<tr><td><kbd>K</kbd></td><td>Next skin of the 3D head: green glass, lines only, metal</td></tr>
+<tr><td><kbd>D</kbd></td><td>3D head, or the flat face</td></tr>
 <tr><td><kbd>E</kbd></td><td>Next expression: calm, happy, wondering, thinking</td></tr>
 <tr><td><kbd>W</kbd></td><td>Subtitles on or off</td></tr>
 <tr><td><kbd>Space</kbd></td><td>Be quiet now</td></tr>
@@ -126,6 +130,8 @@ wondering|Can you see me?</code></pre></li>
 </ol>
 <p>With more choices, in a command window: text, film, size, voice, and subtitles if you want them.</p>
 <pre><code>make_video.bat script.txt film.mp4 1280x720 mark subtitles</code></pre>
+<p>The film shows the green glass head. For another look, start the program itself and add <code>--metal</code>, <code>--lines</code> or <code>--flat</code>:</p>
+<pre><code>"Claude Talk.exe" --film script.txt film.mp4 1280x720 mark subtitles --metal</code></pre>
 <p>With subtitles the picture must be at least one and a half times as wide as high. An example text is in <code>film_example.txt</code>.</p>
 </section>
 <section id="problems">
@@ -149,9 +155,15 @@ wondering|Can you see me?</code></pre></li>
 </section>
 <section id="about">
 <h1>About</h1>
-<p class="lead">Claude Talk 1.0<br>Idea and design: <b>mikeoverbay</b><br>Copyright (c) 2026 mikeoverbay</p>
+<p class="lead">Claude Talk 1.1<br>Idea and design: <b>mikeoverbay</b><br>Copyright (c) 2026 mikeoverbay</p>
 <p>The newest version and the source: <a href="https://github.com/mikeoverbay/Claude-Talk">github.com/mikeoverbay/Claude-Talk</a></p>
 <p>This is a private hobby project. It is not made, checked or supported by Anthropic. Claude is a trademark of Anthropic. The code was written with Claude Code.</p>
+<h2>What is new in 1.1</h2>
+<ul>
+<li>A 3D head that turns, instead of the flat drawing.</li>
+<li>Skins: green glass, metal, or only lines.</li>
+<li>Blue eyes.</li>
+</ul>
 <h2>Privacy</h2>
 <ul>
 <li>It listens to what the PC plays, never to the microphone.</li>

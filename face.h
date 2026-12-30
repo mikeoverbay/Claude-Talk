@@ -8,7 +8,22 @@ struct Line { float x0, y0, x1, y1, width, b0, b1, pad; }; // in dots of the pic
 struct Pose { Mouth mouth; Look look; float yaw = 0, pitch = 0, roll = 0, blink = 0, lookX = 0, lookY = 0, brow = 0, level = 0, glow = 1, time = 0; std::array<float, 64> wave{}; }; // wave: how loud it was, 1/40 s per step, newest first
 
 static float smooth(float a, float b, float x) { x = std::clamp((x - a) / (b - a), 0.f, 1.f); return x * x * (3 - 2 * x); }
+struct Cut { float x, top, bottom, outerTop, outerBottom; }; struct Lips3 { Mouth m; float W = 0, open = 0; std::array<Cut, 29> c{}; }; // the lips from the left corner to the right one: the opening and the outer line
+static Lips3 lipsOf(const Pose& p) {
+    Mouth m = p.mouth; const Look& g = p.look; float still = 1 - std::min(1.f, p.level * 4); m.press = std::max(m.press, g.purse * still * .8f); m.round = std::max(m.round, g.purse * still * .35f); const int n = 28; float W = .235f * (1 + .24f * m.wide - .44f * m.round + .15f * g.smile), open = std::max(m.open, 0.f), base = -.50f - .02f * open - .018f * g.smile, corner = .012f + .022f * m.wide - .035f * open; float squeeze = 1 - .72f * m.press, T = .060f * squeeze * (1 + .25f * m.round), L = .078f * squeeze * (1 + .25f * m.round) * (1 - .45f * m.tuck); float o = std::min(1.f, open * 6);
+    float hu = open * (.062f + .015f * m.round) + .012f * m.tuck, hl = open * (.200f - .03f * m.round) - .012f * m.tuck; std::array<Cut, 29> c{};
+    for (int i = 0; i <= n; i++) {
+        float u = -1 + 2.f * i / n, a = std::abs(u), x = u * W, in = std::clamp(u * W / (W * (.80f + .12f * m.wide * o)), -1.f, 1.f), k = std::pow(std::max(1 - in * in, 0.f), .62f), y = base + (corner + .062f * g.smile * (1 - .3f * open) + (u > 0 ? .060f * g.skew : -.012f * g.skew)) * a * a;
+        float bow = std::pow(std::max(1 - std::pow(a, 1.7f), 0.f), .9f) * (1 - .30f * std::exp(-u * u / .018f) * (1 - .5f * m.round)); float ko = std::max(k, std::pow(std::max(1 - a * a, 0.f), .5f)); c[i] = { x, y + hu * k, y - hl * k, y + hu * ko + T * bow, y - hl * ko - L * std::pow(std::max(1 - a * a, 0.f), .7f) }; // the outer line goes all around the opening
+        c[i].bottom = std::min(c[i].bottom, c[i].top); // lips never cross
+    }
+    return { m, W, open, c };
+}
+static float lidAt(const Pose& p, float u, bool top) { const Look& k = p.look; float up = .088f + .015f * p.brow + .024f * k.lids + .006f * k.cheek, under = .050f * (1 - 1.35f * k.cheek), low = -under * (1 - std::pow(std::abs(u), 2.4f)), high = up * (1 - std::pow(std::abs(u), 2.1f)); return .205f + .018f * u + (top ? high + (low - high) * p.blink : low); } // the edge of a lid, u: -1 at the nose, 1 outside
+static std::array<float, 4> browOf(const Pose& p, bool right) { const Look& k = p.look; float r = .035f * p.brow, in = right ? k.innerR : k.innerL, outer = right ? k.outerR : k.outerL; return { r * .7f + in, r + .7f * in + .3f * outer, r + outer, r * .6f + .55f * outer }; } // how far the four points of a brow go up
+struct Eye { float x = 0, y = 0, r = 1, top = 0, low = 0, open = 0, spark = 0; }; // an iris on the screen, and how far away the lids are in units of its size. The eyes are blue, everything else is green
 struct Artist {
+    Eye eye[2]; void look(int e, P2 c, P2 rim, P2 top, P2 low) { Eye& q = eye[e]; q.x = c.x; q.y = c.y; q.r = std::max(std::hypot(rim.x - c.x, rim.y - c.y), .5f); q.top = (c.y - top.y) / q.r; q.low = (low.y - c.y) / q.r; q.open = 1 - smooth(.55f, .95f, p.blink); q.spark = smooth(.40f, .70f, q.top) * smooth(-.2f, .2f, q.low); }
     std::vector<Line>& out; const Pose& p; float w, h, unit, thick; float cy, sy, cp, sp, cr, sr, middle, room;
     Artist(std::vector<Line>& o, const Pose& q, int W, int H, float mid = .5f, float words = 0) : out(o), p(q), w((float)W), h((float)H), middle(mid), room(1 - smooth(0, .6f, words)) { unit = std::min(h / 2.40f, w / 2.0f); thick = std::max(unit / 209, .55f); cy = std::cos(p.yaw); sy = std::sin(p.yaw); cp = std::cos(p.pitch); sp = std::sin(p.pitch); cr = std::cos(p.roll); sr = std::sin(p.roll); }
     P2 flat(P3 a) const { float k = 5.2f / (5.2f - a.z); return { w * middle + a.x * k * unit, h / 2 - (a.y - .02f) * k * unit }; }
@@ -45,24 +60,18 @@ struct Artist {
     }
     void eyes() {
         for (int s = -1; s <= 1; s += 2) {
-            const float cx = .305f, cyy = .205f, hw = .158f; const Look& k = p.look; float up = .088f + .015f * p.brow + .024f * k.lids + .006f * k.cheek, under = .050f * (1 - 1.35f * k.cheek), shut = p.blink; auto lid = [&](float u, bool top) { float low = -under * (1 - std::pow(std::abs(u), 2.4f)), high = up * (1 - std::pow(std::abs(u), 2.1f)); return cyy + .018f * u + (top ? high + (low - high) * shut : low); };
+            const float cx = .305f, cyy = .205f, hw = .158f; const Look& k = p.look; float shut = p.blink; auto lid = [&](float u, bool top) { return lidAt(p, u, top); };
             auto at = [&](float x, float y) { float u = (x - cx) / hw; return flat(turn({ s * x, y, .27f - .07f * u - .05f * u * u })); }; P2 a, b; const int n = 18;
             for (int t = 0; t < 2; t++) for (int i = 0; i < n; i++) { float u = -1 + 2.f * i / n, v = -1 + 2.f * (i + 1) / n; a = at(cx + u * hw, lid(u, t)); b = at(cx + v * hw, lid(v, t)); line(a, b, t ? 1.25f : .85f, t ? 1.25f : .8f, t ? 1.25f : .8f); }
             float ix = cx + s * p.lookX * .045f, iy = cyy + .018f + p.lookY * .03f; auto ring = [&](float r, float width, float bright, int parts, float gap, float turnBy) { // the lids cut the ring
                 for (int i = 0; i < parts; i++) { float q0 = turnBy + 6.2831853f * i / parts, q1 = q0 + 6.2831853f / parts * (1 - gap); float x0 = ix + r * std::cos(q0), y0 = iy + r * std::sin(q0), x1 = ix + r * std::cos(q1), y1 = iy + r * std::sin(q1); auto in = [&](float x, float& y) { float u = std::clamp((x - cx) / hw, -1.f, 1.f), lo = lid(u, false), hi = lid(u, true); bool ok = y > lo && y < hi; y = std::clamp(y, lo, std::max(hi, lo)); return ok; }; bool i0 = in(x0, y0), i1 = in(x1, y1); if (i0 || i1) line(at(x0, y0), at(x1, y1), width, bright, bright); } };
-            float g = 1.05f + .5f * p.level; ring(.068f, 1.f, g, 24, 0, 0); ring(.047f, .8f, .75f * g, 8, .4f, p.time * .5f * s); ring(.022f, 1.6f, 1.5f * g, 10, 0, 0); if (shut < .55f) { P2 c = at(ix, iy); line(c, { c.x + .01f, c.y }, 2.6f, 1.7f * g, 1.7f * g); }
-            float r = .035f * p.brow, in = s < 0 ? k.innerL : k.innerR, outer = s < 0 ? k.outerL : k.outerR, f = .022f * k.frown, b0 = r * .7f + in, b1 = r + .7f * in + .3f * outer, b2 = r + outer, b3 = r * .6f + .55f * outer; path({ { s * (.085f - f),.355f + b0,.35f },{ s * (.20f - f),.425f + b1 - f,.33f },{ s * .38f,.435f + b2,.24f },{ s * .53f,.335f + b3,.08f } }, 1.5f, 1.1f, false); path({ { s * (.10f - f),.33f + b0,.34f },{ s * (.20f - f),.39f + b1 - f,.33f },{ s * .37f,.40f + b2,.24f },{ s * .53f,.335f + b3,.08f } }, .6f, .5f, false);
+            look(s > 0, at(ix, iy), at(ix, iy + .068f), at(ix, lid((ix - cx) / hw, true)), at(ix, lid((ix - cx) / hw, false))); float g = 1.05f + .5f * p.level; ring(.068f, 1.f, g, 24, 0, 0); ring(.047f, .8f, .75f * g, 8, .4f, p.time * .5f * s); ring(.022f, 1.6f, 1.5f * g, 10, 0, 0); if (shut < .55f) { P2 c = at(ix, iy); line(c, { c.x + .01f, c.y }, 2.6f, 1.7f * g, 1.7f * g); }
+            float in = s < 0 ? k.innerL : k.innerR, f = .022f * k.frown; auto [b0, b1, b2, b3] = browOf(p, s > 0); path({ { s * (.085f - f),.355f + b0,.35f },{ s * (.20f - f),.425f + b1 - f,.33f },{ s * .38f,.435f + b2,.24f },{ s * .53f,.335f + b3,.08f } }, 1.5f, 1.1f, false); path({ { s * (.10f - f),.33f + b0,.34f },{ s * (.20f - f),.39f + b1 - f,.33f },{ s * .37f,.40f + b2,.24f },{ s * .53f,.335f + b3,.08f } }, .6f, .5f, false);
             if (k.frown > .05f) path({ { s * .030f,.30f,.38f },{ s * .036f,.39f + .3f * in,.36f } }, .8f, .75f * k.frown, false); // two small folds between the brows
         }
     }
     void mouth() {
-        Mouth m = p.mouth; const Look& g = p.look; float still = 1 - std::min(1.f, p.level * 4); m.press = std::max(m.press, g.purse * still * .8f); m.round = std::max(m.round, g.purse * still * .35f); const int n = 28; float W = .235f * (1 + .24f * m.wide - .44f * m.round + .15f * g.smile), open = std::max(m.open, 0.f), base = -.50f - .02f * open - .018f * g.smile, corner = .012f + .022f * m.wide - .035f * open; float squeeze = 1 - .72f * m.press, T = .060f * squeeze * (1 + .25f * m.round), L = .078f * squeeze * (1 + .25f * m.round) * (1 - .45f * m.tuck); float o = std::min(1.f, open * 6);
-        float hu = open * (.062f + .015f * m.round) + .012f * m.tuck, hl = open * (.200f - .03f * m.round) - .012f * m.tuck; struct Cut { float x, top, bottom, outerTop, outerBottom; }; std::array<Cut, n + 1> c{};
-        for (int i = 0; i <= n; i++) {
-            float u = -1 + 2.f * i / n, a = std::abs(u), x = u * W, in = std::clamp(u * W / (W * (.80f + .12f * m.wide * o)), -1.f, 1.f), k = std::pow(std::max(1 - in * in, 0.f), .62f), y = base + (corner + .062f * g.smile * (1 - .3f * open) + (u > 0 ? .060f * g.skew : -.012f * g.skew)) * a * a;
-            float bow = std::pow(std::max(1 - std::pow(a, 1.7f), 0.f), .9f) * (1 - .30f * std::exp(-u * u / .018f) * (1 - .5f * m.round)); float ko = std::max(k, std::pow(std::max(1 - a * a, 0.f), .5f)); c[i] = { x, y + hu * k, y - hl * k, y + hu * ko + T * bow, y - hl * ko - L * std::pow(std::max(1 - a * a, 0.f), .7f) }; // the outer line goes all around the opening
-            c[i].bottom = std::min(c[i].bottom, c[i].top); // lips never cross
-        }
+        const auto [m, W, open, c] = lipsOf(p); const int n = 28;
         auto at = [&](float x, float y, float in = 0) { return flat(turn({ x, y, .45f + .07f * m.round - 1.5f * x * x - in })); };
         auto curve = [&](auto y, float width, float b, float in = 0) { for (int i = 0; i < n; i++) line(at(c[i].x, y(c[i]), in), at(c[i + 1].x, y(c[i + 1]), in), width, b, b); };
         curve([](const Cut& q) { return q.outerTop; }, 1.35f, 1.3f); curve([](const Cut& q) { return q.outerBottom; }, 1.35f, 1.3f); curve([](const Cut& q) { return q.top; }, 1.15f, 1.15f + .3f * m.press); curve([](const Cut& q) { return q.bottom; }, 1.15f, 1.15f);

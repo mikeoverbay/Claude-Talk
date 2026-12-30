@@ -6,6 +6,7 @@
 #define WHAT "Claude Talk Setup"
 #else
 #define WHAT "Claude Talk"
+#include "skins.rc"
 #endif
 1 ICON "face.ico"
 1 VERSIONINFO FILEVERSION TALK_NUMBERS PRODUCTVERSION TALK_NUMBERS FILEOS VOS_NT_WINDOWS32 FILETYPE VFT_APP

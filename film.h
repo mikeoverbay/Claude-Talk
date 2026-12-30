@@ -10,7 +10,7 @@ static bool writeWav(const std::wstring& to, const std::vector<float>& x) {
     std::ofstream o(to.c_str(), std::ios::binary); unsigned n = (unsigned)x.size() * 2; auto put = [&](unsigned v, int bytes) { o.write((const char*)&v, bytes); }; o.write("RIFF", 4); put(36 + n, 4); o.write("WAVEfmt ", 8); put(16, 4); put(1, 2); put(1, 2); put(48000, 4); put(96000, 4); put(2, 2); put(16, 2); o.write("data", 4); put(n, 4);
     std::vector<short> s(x.size()); for (size_t i = 0; i < x.size(); i++) s[i] = (short)std::clamp(x[i] * 32767.f, -32767.f, 32767.f); o.write((const char*)s.data(), n); return o.good();
 }
-static int makeFilm(Painter& painter, const std::wstring& script, const std::wstring& mp4, int W, int H, const std::string& voice, bool subtitles) {
+static int makeFilm(Painter3& painter, const std::wstring& script, const std::wstring& mp4, int W, int H, const std::string& voice, bool subtitles) {
     W &= ~1; H &= ~1; if (W < 160 || H < 96 || W > 3840 || H > 2160) { printf("the size must be between 160x96 and 3840x2160\n"); return 1; } std::ifstream in(script.c_str()); if (!in) { printf("cannot read the script\n"); return 1; }
     if (subtitles && !Caption::fits(W, H)) { printf("subtitles need a wide picture, for example 1280x720\n"); return 1; }
     struct Part { double from, to; int mood; std::string text; Pace pace; }; std::vector<Part> parts; std::vector<Timed> way; std::vector<float> all(57600, 0.f); std::string row; bool first = true;
@@ -26,7 +26,7 @@ static int makeFilm(Painter& painter, const std::wstring& script, const std::wst
     for (int f = 0; f < frames && ok; f++) {
         for (int j = 0; j < 2; j++) { double t = f / 30. + j / 60. + Speaker::LEAD; while (k + 1 < way.size() && way[k + 1].at <= t) k++; Timed m = way[k].at <= t ? way[k] : Timed{}; int mood = CALM; for (auto& p : parts) if (t > p.from - .35 && t < p.to + .45) mood = p.mood; life.step(1 / 60.f, m.mouth, m.level, mood); }
         if (subtitles) { double t = f / 30.; while (told < parts.size() && t >= parts[told].from - 1) { cap.add(parts[told].text, CLAUDE_SAYS, parts[told].pace, parts[told].from); told++; } cap.step(1 / 30.f, t, W, H, true); }
-        lines.clear(); Artist art(lines, life.pose, W, H, cap.center(), cap.seen); art.all(); auto p = painter.picture(lines, W, H); ok = fwrite(p.data(), 1, p.size(), pipe) == p.size();
+        painter.compose(lines, life.pose, W, H, cap.center(), cap.seen); auto p = painter.save(lines, W, H); ok = fwrite(p.data(), 1, p.size(), pipe) == p.size();
     }
     painter.after = nullptr; int r = _pclose(pipe); DeleteFileW(wav.c_str()); if (r || !ok) { printf("ffmpeg could not make the film\n"); return 1; } printf("film ready: %.1f seconds, %d pictures of %d x %d\n", all.size() / 48000., frames, W, H); return 0;
 }

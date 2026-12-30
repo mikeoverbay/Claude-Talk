@@ -1,0 +1,6 @@
+// Claude Talk. Idea and design: mikeoverbay. Copyright (c) 2026 mikeoverbay. MIT license, see LICENSE.
+// The skins of the 3D face, painted by tools\paint_skins.py. 200 + 2 * skin: color with gloss, one more: bumps (see wear() in solid.h)
+202 RCDATA "skins\\glass_color.png"
+203 RCDATA "skins\\glass_bump.png"
+204 RCDATA "skins\\metal_color.png"
+205 RCDATA "skins\\metal_bump.png"
